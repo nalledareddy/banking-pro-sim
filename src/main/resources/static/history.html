@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Transactions — Banking Pro</title>
+<link href="/assets/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3>Transaction History</h3>
+      <button onclick="window.close()" class="btn">Close</button>
+    </div>
+    <div class="card">
+      <table class="tx-table" id="txTable">
+        <thead><tr><th>Time</th><th>From</th><th>To</th><th>Amount</th><th>Note</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+<script src="/assets/app.js"></script>
+<script>
+if(!bp.getToken()) window.location.href='/' ;
+async function load(){ const res = await fetch('/api/transactions/history',{ headers: bp.authHeaders() }); if(!res.ok) return; const list = await res.json(); const tb = document.querySelector('#txTable tbody'); tb.innerHTML=''; list.forEach(tx=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${new Date(tx.time).toLocaleString()}</td><td>${tx.from||'-'}</td><td>${tx.to||'-'}</td><td>${tx.amount}</td><td>${tx.note||''}</td>`; tb.appendChild(tr); }); }
+load();
+</script>
+</body>
+</html>

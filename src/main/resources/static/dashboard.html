@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Banking Pro — Dashboard</title>
+<link href="/assets/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">BP</div>
+        <div>
+          <div style="font-weight:700">Banking Pro</div>
+          <div class="small">Dashboard</div>
+        </div>
+      </div>
+      <div>
+        <span id="who" class="small muted"></span>
+        <button id="logout" class="btn">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="small">Wallet Balance</div>
+          <div class="wallet-balance" id="balance">—</div>
+          <div class="small muted">Account: <span id="account"></span></div>
+          <div style="height:12px"></div>
+          <div style="display:flex;gap:8px">
+            <button id="refresh" class="btn">Refresh</button>
+            <button id="depositBtn" class="btn">Deposit</button>
+            <button id="withdrawBtn" class="btn">Withdraw</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Send Money</h4>
+          <div class="small muted">Send to another user's username</div>
+          <div style="height:10px"></div>
+          <input id="to" placeholder="recipient username" class="input" />
+          <div style="height:8px"></div>
+          <input id="amt" placeholder="amount" class="input" />
+          <div style="height:8px"></div>
+          <input id="note" placeholder="note (optional)" class="input" />
+          <div style="height:12px"></div>
+          <button id="send" class="btn">Send</button>
+          <div id="sendMsg" class="small muted" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h4>Transactions</h4>
+          <div class="feed" id="feed"></div>
+          <div style="height:8px"></div>
+          <button id="refreshTx" class="btn">Refresh History</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4>Quick actions</h4>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button id="openHistory" class="btn">Open Full History</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script src="/assets/app.js"></script>
+<script>
+const el = id => document.getElementById(id);
+if(!bp.getToken()) window.location.href='/' ;
+el('who').innerText = bp.getUser(); el('account').innerText = bp.getUser();
+
+async function loadBalance(){
+  const res = await fetch('/api/wallet/balance',{ headers: bp.authHeaders() });
+  if(!res.ok){ if(res.status===401){ localStorage.clear(); window.location.href='/'; } return; }
+  const j = await res.json(); el('balance').innerText = j.balance;
+}
+
+async function loadHistory(){
+  const res = await fetch('/api/transactions/history',{ headers: bp.authHeaders() });
+  if(!res.ok) return;
+  const list = await res.json(); const feed = el('feed'); feed.innerHTML='';
+  list.forEach(tx => { const d = new Date(tx.time).toLocaleString(); const who = tx.from||'-'; const to = tx.to||'-'; const line = document.createElement('div'); line.className='small muted'; line.innerText = `${d} — ${who} → ${to} : ${tx.amount}`; feed.appendChild(line); });
+}
+
+el('refresh').addEventListener('click', loadBalance);
+el('refreshTx').addEventListener('click', loadHistory);
+
+el('send').addEventListener('click', async ()=>{
+  const to = el('to').value.trim(); const amount = el('amt').value.trim(); const note = el('note').value.trim();
+  el('sendMsg').innerText='';
+  if(!to||!amount) { el('sendMsg').innerText='enter recipient and amount'; return; }
+  try{
+    const res = await fetch('/api/transactions/send',{ method:'POST', headers: bp.authHeaders(), body: JSON.stringify({ recipient: to, amount: amount, note }) });
+    if(!res.ok){ const e = await res.json(); el('sendMsg').innerText = e.error || 'send failed'; return; }
+    const r = await res.json(); el('sendMsg').innerText = `Sent ${r.amount} to ${r.to}`; loadBalance(); loadHistory();
+  }catch(err){ el('sendMsg').innerText='network error'; }
+});
+
+el('depositBtn').addEventListener('click', async ()=>{
+  const a = prompt('Deposit amount'); if(!a) return; try{ const res = await fetch('/api/wallet/deposit',{ method:'POST', headers: bp.authHeaders(), body: JSON.stringify({ amount: a }) }); if(!res.ok){ alert('failed'); return; } loadBalance(); }catch(e){ alert('error'); }
+});
+
+el('withdrawBtn').addEventListener('click', async ()=>{
+  const a = prompt('Withdraw amount'); if(!a) return; try{ const res = await fetch('/api/wallet/withdraw',{ method:'POST', headers: bp.authHeaders(), body: JSON.stringify({ amount: a }) }); if(!res.ok){ const e = await res.json(); alert(e.error || 'failed'); return; } loadBalance(); }catch(e){ alert('error'); }
+});
+
+el('openHistory').addEventListener('click', ()=>{ window.open('/history.html','_blank'); });
+
+el('logout').addEventListener('click', ()=>{ localStorage.clear(); window.location.href='/'; });
+
+// initial load
+loadBalance(); loadHistory();
+</script>
+</body>
+</html>

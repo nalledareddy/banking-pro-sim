@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Banking Pro — Login</title>
+<link href="/assets/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">BP</div>
+        <div>
+          <div style="font-weight:700">Banking Pro — Demo</div>
+          <div class="small">Secure local demo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card fade-in" style="max-width:540px;margin:0 auto;">
+      <h3>Welcome back</h3>
+      <div class="small muted">Sign in or register to begin</div>
+      <div style="margin-top:12px">
+        <input id="u" placeholder="username" class="input" />
+        <div style="height:8px"></div>
+        <input id="p" type="password" placeholder="password" class="input" />
+        <div style="height:12px"></div>
+        <div style="display:flex;gap:8px">
+          <button id="login" class="btn">Sign in</button>
+          <button id="reg" class="btn" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Register</button>
+        </div>
+        <div id="msg" class="small muted" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+<script src="/assets/app.js"></script>
+<script>
+const el = id => document.getElementById(id);
+async function login(){
+  const u = el('u').value.trim(); const p = el('p').value.trim();
+  if(!u||!p){ el('msg').innerText='enter username & password'; return; }
+  try{
+    const res = await fetch('/api/auth/login',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u,password:p}) });
+    if(!res.ok){ const e = await res.json(); el('msg').innerText = e.error || 'login failed'; return; }
+    const data = await res.json(); bp.setToken(data.token); bp.setUser(data.username); window.location.href='/dashboard.html';
+  }catch(err){ el('msg').innerText='network error'; }
+}
+async function register(){
+  const u = el('u').value.trim(); const p = el('p').value.trim(); if(!u||!p){ el('msg').innerText='enter username & password'; return; }
+  try{
+    const res = await fetch('/api/auth/register',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u,password:p}) });
+    if(!res.ok){ const e=await res.json(); el('msg').innerText = e.error||'register failed'; return; }
+    el('msg').innerText='registered — now sign in';
+  }catch(err){ el('msg').innerText='network error'; }
+}
+el('login').addEventListener('click', login);
+el('reg').addEventListener('click', register);
+</script>
+</body>
+</html>
